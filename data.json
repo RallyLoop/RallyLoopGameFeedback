@@ -1,5 +1,5 @@
 {
- "updatedAt": "2027-01-01T10:40:50-08:00",
+ "updatedAt": "2027-01-01T12:13:32-08:00",
  "themes": [
   "打球手感",
   "设备与操作",
@@ -11,19 +11,19 @@
    "platform": "小红书",
    "title": "Real2Sim的副产品是游戏",
    "read": 174,
-   "checkedAt": "2027-01-01T10:13:54-08:00"
+   "checkedAt": "2027-01-01T12:13:21-08:00"
   },
   {
    "platform": "抖音",
-   "title": "游戏里也要练起来 真不是我菜，是AI太强大！Taptap乒坛地下皇",
-   "read": 70,
-   "checkedAt": "2027-01-01T10:13:54-08:00"
+   "title": "（Taptap）游戏里也要练起来 真不是我菜，是AI太强大！Taptap乒坛地下皇",
+   "read": 67,
+   "checkedAt": "2027-01-01T12:13:32-08:00"
   },
   {
    "platform": "TapTap",
    "title": "",
-   "read": 17,
-   "checkedAt": "2027-01-01T10:40:50-08:00"
+   "read": 18,
+   "checkedAt": "2027-01-01T12:11:59-08:00"
   }
  ],
  "categories": [
@@ -240,6 +240,16 @@
    "name": "手机发热、卡顿",
    "theme": "设备与操作",
    "items": [
+    {
+     "text": "太卡了弄个调画质的吧",
+     "platform": "抖音",
+     "since": "2027-01-01T12:13:32-08:00"
+    },
+    {
+     "text": "太卡了",
+     "platform": "TapTap",
+     "since": "2027-01-01T12:11:59-08:00"
+    },
     {
      "text": "为啥我玩的这么卡",
      "platform": "TapTap",
