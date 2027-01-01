@@ -32,6 +32,7 @@ const store = (area, key, value) => {
 const themeVar = (name, prefix = 't') => `var(--${prefix}${data.themes.indexOf(name) % 4})`;
 const itemsOf = c => platform ? c.items.filter(i => i.platform === platform) : c.items;
 const totalShown = () => order.reduce((n, c) => n + itemsOf(c).length, 0);
+const platforms = () => [...new Set(data.sources.map(s => s.platform))];
 const isNew = i => baseline && i.since > baseline;
 const percent = (n, all) => `${Math.round(n / all * 100)}%`;
 
@@ -89,8 +90,10 @@ function biggest() {
 function notice(text = '', retry = false) {
   const n = $('notice');
   if (!text && data) {
-    const late = data.sources.filter(s => Date.now() - Date.parse(s.checkedAt) > STALE_HOURS * 36e5);
-    if (late.length) text = `${late.map(s => `${s.platform}的评论停在${clock(s.checkedAt)}`).join('，')}，之后的还没读到。`;
+    // 有了新视频以后旧视频就不再读，所以每个平台只看最近一次
+    const late = platforms().map(p => [p, data.sources.filter(s => s.platform === p).map(s => s.checkedAt).sort().at(-1)])
+      .filter(([, t]) => Date.now() - Date.parse(t) > STALE_HOURS * 36e5);
+    if (late.length) text = `${late.map(([p, t]) => `${p}的评论停在${clock(t)}`).join('，')}，之后的还没读到。`;
   }
   n.hidden = !text;
   n.textContent = text;
@@ -111,7 +114,7 @@ function words() {
   $('summary').textContent = `评论区一共 ${all} 次建议，数据更新到${clock(data.updatedAt)}，每 2 小时更新一次。${fresh ? `你上次看过以后多了 ${fresh} 次。` : ''}`;
 
   const seg = $('platforms');
-  const choices = [['', '全部'], ...data.sources.map(s => [s.platform, s.platform])];
+  const choices = [['', '全部'], ...platforms().map(p => [p, p])];
   if (seg.children.length !== choices.length) {
     seg.replaceChildren(...choices.map(([value]) => {
       const b = el('button');
@@ -139,7 +142,7 @@ function words() {
   }
 
   const src = data.sources.map(s => `${s.platform}《${s.title}》${s.read} 条`).join('，');
-  $('foot').replaceChildren(el('p', '', `读的是这两条视频的评论：${src}。同一个人重复提同一件事算 1 次，一条评论提到两件事各算 1 次，纯夸赞和问在哪玩的不算。`));
+  $('foot').replaceChildren(el('p', '', `读的是这 ${data.sources.length} 条视频的评论：${src}。同一个人重复提同一件事算 1 次，一条评论提到两件事各算 1 次，纯夸赞和问在哪玩的不算。`));
 }
 
 /* ---------- 饼图和名字 ---------- */
