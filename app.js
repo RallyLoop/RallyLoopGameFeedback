@@ -7,6 +7,8 @@ const POLL_MS = 5 * 60 * 1000;
 
 let data = null;
 let platform = '';        // '' 表示两个平台都看
+let hideDone = false;     // 勾上以后只统计还没处理的
+let handled = null;       // handled.json 里的记录，没读到就是 null
 let selected = null;      // 类别 id
 let hovered = null;
 let baseline = null;      // 上次看到的数据时间，之后出现的算新增
@@ -30,7 +32,11 @@ const store = (area, key, value) => {
   try { return value === undefined ? area.getItem(key) : area.setItem(key, value); } catch { return null; }
 };
 const themeVar = (name, prefix = 't') => `var(--${prefix}${data.themes.indexOf(name) % 4})`;
-const itemsOf = c => platform ? c.items.filter(i => i.platform === platform) : c.items;
+// 一条记录不写 quotes 就是整类都处理了，写了就只算列出的那几句
+const isDone = (c, i) => !!handled?.some(h => h.category === c.id && (!h.quotes || h.quotes.includes(i.text)));
+const onPlatform = (c, p = platform) => p ? c.items.filter(i => i.platform === p) : c.items;
+const doneOf = c => onPlatform(c).filter(i => isDone(c, i));
+const itemsOf = (c, p = platform) => hideDone ? onPlatform(c, p).filter(i => !isDone(c, i)) : onPlatform(c, p);
 const totalShown = () => order.reduce((n, c) => n + itemsOf(c).length, 0);
 const platforms = () => [...new Set(data.sources.map(s => s.platform))];
 const isNew = i => baseline && i.since > baseline;
@@ -45,13 +51,20 @@ function clock(iso) {
 
 /* ---------- 取数据 ---------- */
 
+async function load(file) {
+  const r = await fetch(`${file}?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
 async function refresh() {
   lastFetch = Date.now();
   try {
-    const r = await fetch(`data.json?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' });
-    if (!r.ok) throw new Error(r.status);
-    const next = await r.json();
-    if (!data || next.updatedAt !== data.updatedAt) accept(next);
+    // 处理记录读不到时饼图照常显示，只是不能去掉已处理的
+    const [next, log] = await Promise.all([load('data.json'), load('handled.json').then(j => j.handled, () => handled)]);
+    const changed = JSON.stringify(log) !== JSON.stringify(handled);
+    handled = log;
+    if (!data || changed || next.updatedAt !== data.updatedAt) accept(next);
     notice();
   } catch {
     notice(data ? `没连上，现在显示的是${clock(data.updatedAt)}的数据。` : '没读到数据，请检查网络。', true);
@@ -75,6 +88,8 @@ function accept(next) {
     selected = order.some(c => c.id === wanted) ? wanted : WIDE.matches ? biggest()[0]?.id ?? null : null;
   }
   if (!order.some(c => c.id === selected)) selected = null;
+  if (!order.some(c => c.items.some(i => isDone(c, i)))) hideDone = false;
+  reselect();
   buildParts();
   render(!first);
 }
@@ -94,6 +109,7 @@ function notice(text = '', retry = false) {
     const late = platforms().map(p => [p, data.sources.filter(s => s.platform === p).map(s => s.checkedAt).sort().at(-1)])
       .filter(([, t]) => Date.now() - Date.parse(t) > STALE_HOURS * 36e5);
     if (late.length) text = `${late.map(([p, t]) => `${p}的评论停在${clock(t)}`).join('，')}，之后的还没读到。`;
+    if (!handled) text += '没读到处理记录，暂时不能去掉已处理的。';
   }
   n.hidden = !text;
   n.textContent = text;
@@ -108,10 +124,13 @@ function notice(text = '', retry = false) {
 function words() {
   const top = biggest(), all = totalShown(), who = platform ? `${platform}玩家` : '玩家';
   // 类别名整块换行，窄屏上不会把一个词拆到两行
-  $('headline').replaceChildren(top.length ? `${who}提得最多的是` : `${who}还没有提建议`,
+  const lead = hideDone ? `还没处理的建议里，${who}提得最多的是` : `${who}提得最多的是`;
+  const none = !hideDone ? `${who}还没有提建议` : all ? '还没处理的只剩零散建议' : `${who}提的建议都处理了`;
+  $('headline').replaceChildren(top.length ? lead : none,
     ...top.slice(0, 2).flatMap((c, i) => [i ? '和' : '', el('span', 'keep', c.name)]));
   const fresh = order.reduce((n, c) => n + itemsOf(c).filter(isNew).length, 0);
-  $('summary').textContent = `评论区一共 ${all} 次建议，数据更新到${clock(data.updatedAt)}，每 2 小时更新一次。${fresh ? `你上次看过以后多了 ${fresh} 次。` : ''}`;
+  const done = order.reduce((n, c) => n + doneOf(c).length, 0);
+  $('summary').textContent = `评论区一共 ${hideDone ? all + done : all} 次建议，${hideDone ? `去掉已处理的 ${done} 次，还剩 ${all} 次，` : ''}数据更新到${clock(data.updatedAt)}，每 2 小时更新一次。${fresh ? `你上次看过以后多了 ${fresh} 次。` : ''}`;
 
   const seg = $('platforms');
   const choices = [['', '全部'], ...platforms().map(p => [p, p])];
@@ -124,10 +143,14 @@ function words() {
     }));
   }
   choices.forEach(([value, label], i) => {
-    const n = data.categories.reduce((a, c) => a + c.items.filter(x => !value || x.platform === value).length, 0);
+    const n = data.categories.reduce((a, c) => a + itemsOf(c, value).length, 0);
     seg.children[i].textContent = `${label} ${n}`;
     seg.children[i].setAttribute('aria-pressed', String(value === platform));
   });
+
+  $('done').hidden = !order.some(c => c.items.some(i => isDone(c, i)));
+  $('done-box').checked = hideDone;
+  $('done-text').textContent = `去掉已处理 ${done}`;
 
   const count = t => order.filter(c => c.theme === t).reduce((n, c) => n + itemsOf(c).length, 0);
   $('legend').replaceChildren(...data.themes.filter(count).map(t => {
@@ -313,12 +336,14 @@ function detail() {
     cap.textContent = totalShown() ? '点一块饼，看玩家原话' : '';
     box.hidden = !wide;
     if (box.parentElement !== $('board')) $('board').append(box);
-    box.replaceChildren(el('p', 'placeholder', '点一块饼或一个名字，看玩家原话。'));
+    box.replaceChildren(el('p', 'placeholder', totalShown() ? '点一块饼或一个名字，看玩家原话。' : ''));
     return;
   }
   const list = [...itemsOf(c)].sort((a, b) => isNew(b) - isNew(a) || (a.since < b.since) - (a.since > b.since));
   const head = el('div', 'detail-top');
-  head.append(el('h2', '', c.name), el('p', 'share', `${platform ? `在${platform}里` : ''}提了 ${list.length} 次，占 ${percent(list.length, totalShown())}`));
+  const done = doneOf(c).length, where = platform ? `在${platform}里` : '';
+  const share = `${list.length} 次，占 ${percent(list.length, totalShown())}`;
+  head.append(el('h2', '', c.name), el('p', 'share', hideDone ? `${where}还没处理的有 ${share}` : `${where}提了 ${share}${done ? `，已处理 ${done} 次` : ''}`));
   const ul = el('ul', 'quotes');
   for (const i of list) {
     const li = el('li', 'quote', i.text);
@@ -370,13 +395,24 @@ function close() {
   if (top < 0) scrollBy(0, top - 16);
 }
 
+// 换了过滤条件以后，选中的那一类可能一条都不剩
+function reselect() {
+  const cur = order.find(c => c.id === selected);
+  if (cur && !itemsOf(cur).length) selected = WIDE.matches ? biggest()[0]?.id ?? null : null;
+}
+
 function choosePlatform(value) {
   if (value === platform) return;
   platform = value;
-  const cur = order.find(c => c.id === selected);
-  if (cur && !itemsOf(cur).length) selected = WIDE.matches ? biggest()[0]?.id ?? null : null;
+  reselect();
   render(true);
 }
+
+$('done-box').addEventListener('change', e => {
+  hideDone = e.target.checked;
+  reselect();
+  render(true);
+});
 
 function render(animate) {
   words();
