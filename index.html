@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>玩家反馈 乒坛地下皇</title>
+<meta name="description" content="乒坛地下皇的玩家在小红书和抖音评论区提的建议，归类计数，每 2 小时更新。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 id="headline">正在读取玩家反馈</h1>
+  <p id="summary"></p>
+  <p id="notice" role="status" hidden></p>
+</header>
+<main>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="看哪个平台的反馈" id="platforms"></div>
+    <ul class="legend" id="legend" aria-label="颜色对应的方向"></ul>
+  </div>
+  <div class="board" id="board">
+    <div class="chart" id="chart">
+      <svg id="pie" aria-hidden="true" focusable="false"></svg>
+      <p id="caption" aria-hidden="true"></p>
+    </div>
+    <div class="cats" id="cats" role="group" aria-label="反馈类别，点开看原话"></div>
+    <section class="detail" id="detail" hidden></section>
+  </div>
+</main>
+<footer id="foot"></footer>
+<noscript><p>这个页面要开启 JavaScript 才能显示。数据在 <a href="data.json">data.json</a>。</p></noscript>
+<script src="app.js" type="module"></script>
+</body>
+</html>
