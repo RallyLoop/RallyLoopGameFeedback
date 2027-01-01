@@ -1,6 +1,6 @@
 # RallyLoop Game Feedback
 
-《乒坛地下皇》玩家在小红书和抖音评论区提的建议，归类计数，做成可以点开看原话的饼状图。
+《乒坛地下皇》玩家在小红书、抖音评论区和 TapTap 提的建议，归类计数，做成可以点开看原话的饼状图。
 
 网页：https://rallyloop.github.io/RallyLoopGameFeedback/
 
@@ -38,4 +38,4 @@
 
 ## 更新
 
-每 2 小时读一次评论，有变化就更新 `data.json`。本地预览：在这个文件夹里运行 `python3 -m http.server`。
+每 2 小时读一次小红书、抖音的评论和 TapTap 的评价、论坛，有变化就更新 `data.json`。本地预览：在这个文件夹里运行 `python3 -m http.server`。

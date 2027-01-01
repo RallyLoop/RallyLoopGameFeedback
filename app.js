@@ -6,7 +6,7 @@ const STALE_HOURS = 5;
 const POLL_MS = 5 * 60 * 1000;
 
 let data = null;
-let platform = '';        // '' 表示两个平台都看
+let platform = '';        // '' 表示所有平台都看
 let hideDone = false;     // 勾上以后只统计还没处理的
 let handled = null;       // handled.json 里的记录，没读到就是 null
 let selected = null;      // 类别 id
@@ -34,6 +34,7 @@ const store = (area, key, value) => {
 const themeVar = (name, prefix = 't') => `var(--${prefix}${data.themes.indexOf(name) % 4})`;
 // 一条记录不写 quotes 就是整类都处理了，写了就只算列出的那几句
 const isDone = (c, i) => !!handled?.some(h => h.category === c.id && (!h.quotes || h.quotes.includes(i.text)));
+const spaced = p => /^[A-Za-z]/.test(p) ? ` ${p} ` : p;  // 英文名和汉字之间空一格
 const onPlatform = (c, p = platform) => p ? c.items.filter(i => i.platform === p) : c.items;
 const doneOf = c => onPlatform(c).filter(i => isDone(c, i));
 const itemsOf = (c, p = platform) => hideDone ? onPlatform(c, p).filter(i => !isDone(c, i)) : onPlatform(c, p);
@@ -122,7 +123,7 @@ function notice(text = '', retry = false) {
 }
 
 function words() {
-  const top = biggest(), all = totalShown(), who = platform ? `${platform}玩家` : '玩家';
+  const top = biggest(), all = totalShown(), who = platform ? `${spaced(platform)}玩家`.trim() : '玩家';
   // 类别名整块换行，窄屏上不会把一个词拆到两行
   const lead = hideDone ? `还没处理的建议里，${who}提得最多的是` : `${who}提得最多的是`;
   const none = !hideDone ? `${who}还没有提建议` : all ? '还没处理的只剩零散建议' : `${who}提的建议都处理了`;
@@ -130,7 +131,7 @@ function words() {
     ...top.slice(0, 2).flatMap((c, i) => [i ? '和' : '', el('span', 'keep', c.name)]));
   const fresh = order.reduce((n, c) => n + itemsOf(c).filter(isNew).length, 0);
   const done = order.reduce((n, c) => n + doneOf(c).length, 0);
-  $('summary').textContent = `评论区一共 ${hideDone ? all + done : all} 次建议，${hideDone ? `去掉已处理的 ${done} 次，还剩 ${all} 次，` : ''}数据更新到${clock(data.updatedAt)}，每 2 小时更新一次。${fresh ? `你上次看过以后多了 ${fresh} 次。` : ''}`;
+  $('summary').textContent = `玩家一共提了 ${hideDone ? all + done : all} 次建议，${hideDone ? `去掉已处理的 ${done} 次，还剩 ${all} 次，` : ''}数据更新到${clock(data.updatedAt)}，每 2 小时更新一次。${fresh ? `你上次看过以后多了 ${fresh} 次。` : ''}`;
 
   const seg = $('platforms');
   const choices = [['', '全部'], ...platforms().map(p => [p, p])];
@@ -164,8 +165,9 @@ function words() {
     h.lastChild.textContent = `${h.dataset.theme} ${count(h.dataset.theme)} 次`;
   }
 
-  const src = data.sources.map(s => `${s.platform}《${s.title}》${s.read} 条`).join('，');
-  $('foot').replaceChildren(el('p', '', `读的是这 ${data.sources.length} 条视频的评论：${src}。同一个人重复提同一件事算 1 次，一条评论提到两件事各算 1 次，纯夸赞和问在哪玩的不算。`));
+  // 有标题的是视频，没标题的（TapTap）读的是整个游戏的评价和论坛
+  const src = data.sources.map(s => s.title ? `${s.platform}视频《${s.title}》的评论 ${s.read} 条` : `${s.platform} 的评价和论坛 ${s.read} 条`).join('，');
+  $('foot').replaceChildren(el('p', '', `读的是${src}。同一个人重复提同一件事算 1 次，一条评论提到两件事各算 1 次，纯夸赞和问在哪玩的不算。`));
 }
 
 /* ---------- 饼图和名字 ---------- */
@@ -341,7 +343,7 @@ function detail() {
   }
   const list = [...itemsOf(c)].sort((a, b) => isNew(b) - isNew(a) || (a.since < b.since) - (a.since > b.since));
   const head = el('div', 'detail-top');
-  const done = doneOf(c).length, where = platform ? `在${platform}里` : '';
+  const done = doneOf(c).length, where = platform ? `在${spaced(platform)}里` : '';
   const share = `${list.length} 次，占 ${percent(list.length, totalShown())}`;
   head.append(el('h2', '', c.name), el('p', 'share', hideDone ? `${where}还没处理的有 ${share}` : `${where}提了 ${share}${done ? `，已处理 ${done} 次` : ''}`));
   const ul = el('ul', 'quotes');

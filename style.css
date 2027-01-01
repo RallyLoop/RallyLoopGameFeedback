@@ -91,7 +91,7 @@ footer p { max-width: 62em; }
   .cats { max-width: 640px; margin: 8px auto 0; }
   .theme { display: flex; align-items: center; margin: 26px 0 4px; font-size: 15px; color: var(--ink2); }
   .theme i { margin-right: 10px; }
-  .cat { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 8px 4px 8px 22px; border-top: 1px solid var(--line); position: relative; scroll-margin-top: 16px; }
+  .cat { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 8px 4px 8px 22px; border-top: 1px solid var(--line); position: relative; inset: auto !important; scroll-margin-top: 16px; }
   .cat .name { flex: 1; }
   .cat .pct { color: var(--ink2); font-size: 15px; width: 3.4em; text-align: right; font-variant-numeric: tabular-nums; }
   .cat b { min-width: 2em; text-align: right; }
@@ -107,3 +107,4 @@ footer p { max-width: 62em; }
 }
 @keyframes open { from { opacity: 0; transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01s !important; transition-duration: .01s !important; } }
+@media (max-width: 359px) { .seg button { font-size: 15px; padding: 0 3px; } }
