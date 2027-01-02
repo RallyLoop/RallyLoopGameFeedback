@@ -1,5 +1,7 @@
 {
  "handled": [
-  { "category": "difficulty" }
+  { "category": "difficulty" },
+  { "category": "heat-lag" },
+  { "category": "training" }
  ]
 }
